@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { PrizeWheel } from "@/components/prize-wheel"
 import { PrizeResultModal } from "@/components/prize-result-modal"
 import { PrizeList } from "@/components/prize-list"
@@ -18,31 +18,41 @@ export default function HomePage() {
   const [showModal, setShowModal] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
   const [rotation, setRotation] = useState(0)
+  const wheelRef = useRef<any | null>(null)
 
-  const handleSpin = () => {
+  const handleSpin = async () => {
     if (isSpinning || prizes.length === 0) return
 
     setIsSpinning(true)
     setShowConfetti(false)
 
-    // Select prize using weighted random (should be done server-side for fairness)
-    const prize = selectWeightedPrize(prizes)
-    const prizeIndex = prizes.findIndex((p) => p.id === prize.id)
+    // Call server to select winning index
+    try {
+      const res = await fetch("/api/spin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prizes }),
+      })
+      const data = await res.json()
+      if (data?.index == null) throw new Error(data?.error || "No index returned")
 
-    // Dispatch custom event to the wheel container so it will spin to the chosen item
-    const wheelContainer = document.querySelector('[data-wheel-container]')
-    if (wheelContainer) {
-      const ev = new CustomEvent('spin-to-item', { detail: { index: prizeIndex, duration: 4000, revolutions: 5, direction: 1 } })
-      wheelContainer.dispatchEvent(ev)
-    }
+      // spin the wheel using the ref
+      if (wheelRef.current) {
+        wheelRef.current.spinToItem(data.index, 4000, 5, 1)
+      }
 
-    // Show result after spin completes (matching duration)
-    setTimeout(() => {
-      setSelectedPrize(prize)
-      setShowModal(true)
-      setShowConfetti(true)
+      const prize = prizes[data.index]
+      // Show result after spin completes (matching duration)
+      setTimeout(() => {
+        setSelectedPrize(prize)
+        setShowModal(true)
+        setShowConfetti(true)
+        setIsSpinning(false)
+      }, 4200)
+    } catch (err) {
+      console.error("Spin failed", err)
       setIsSpinning(false)
-    }, 4200)
+    }
   }
 
   return (
@@ -72,14 +82,7 @@ export default function HomePage() {
 
           {/* Wheel */}
           <div className="relative">
-            <PrizeWheel prizes={prizes} onSpinComplete={setSelectedPrize} isSpinning={isSpinning} />
-            <div
-              className="absolute inset-0 rounded-full transition-transform duration-[4000ms] ease-out"
-              style={{
-                transform: `rotate(${rotation}deg)`,
-                transitionTimingFunction: "cubic-bezier(0.17, 0.67, 0.12, 0.99)",
-              }}
-            />
+            <PrizeWheel ref={wheelRef} prizes={prizes} onSpinComplete={setSelectedPrize} isSpinning={isSpinning} />
           </div>
 
           {/* Spin button */}

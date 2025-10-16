@@ -77,6 +77,23 @@ export default function AdminDashboardPage() {
     })
   }
 
+  const handleNormalize = () => {
+    const total = prizes.reduce((s, p) => s + p.probabilityWeight, 0)
+    if (total === 0) return
+    const normalized = prizes.map((p) => ({ ...p, probabilityWeight: Math.max(1, Math.round((p.probabilityWeight / total) * 100)) }))
+    // adjust rounding error
+    const sumNow = normalized.reduce((s, p) => s + p.probabilityWeight, 0)
+    const diff = 100 - sumNow
+    if (diff !== 0) {
+      normalized[0].probabilityWeight += diff
+    }
+    // save back
+    // setPrizes is not exposed directly here; use import/export hack
+    // We'll call importPrizes with the serialized normalized set
+    importPrizes(JSON.stringify(normalized))
+    toast({ title: "Normalized", description: "Weights normalized to sum to 100%" })
+  }
+
   const handleImport = () => {
     const input = document.createElement("input")
     input.type = "file"
@@ -129,6 +146,9 @@ export default function AdminDashboardPage() {
                     <Button variant="outline" size="sm" onClick={handleExport}>
                       <Download className="mr-2 h-4 w-4" />
                       Export
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleNormalize}>
+                      Normalize
                     </Button>
                     <Button onClick={handleAddPrize}>
                       <Plus className="mr-2 h-4 w-4" />

@@ -3,6 +3,8 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { usePrizeStore } from "@/lib/prize-store"
+import { useToast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -34,6 +36,10 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
   const [description, setDescription] = useState("")
   const [probabilityWeight, setProbabilityWeight] = useState("10")
   const [color, setColor] = useState(COLORS[0])
+  const prizes = usePrizeStore((s) => s.prizes)
+  const setPrizes = usePrizeStore((s) => s.setPrizes)
+  const [error, setError] = useState<string | null>(null)
+  const { toast } = useToast()
 
   useEffect(() => {
     if (prize) {
@@ -51,13 +57,65 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    const newWeight = Number(probabilityWeight)
+    const existingSum = prizes.reduce((sum, p) => sum + p.probabilityWeight, 0)
+    const currentPrizeWeight = prize ? prize.probabilityWeight : 0
+    const total = existingSum - currentPrizeWeight + newWeight
+    if (total !== 100) {
+      setError(`Total probability must be 100. Current total would be ${total}. Use "Save & Normalize" to auto-fix.`)
+      return
+    }
+
+    setError(null)
     onSave({
       id: prize?.id,
       name,
       description,
-      probabilityWeight: Number(probabilityWeight),
+      probabilityWeight: newWeight,
       color,
     })
+    onClose()
+  }
+
+  const handleSaveAndNormalize = () => {
+    const newWeight = Number(probabilityWeight)
+
+    // build new prize object
+    const newPrize: Prize = {
+      id: prize?.id ?? Date.now().toString(),
+      name,
+      description,
+      probabilityWeight: newWeight,
+      color,
+    }
+
+    // construct new list
+    let newList: Prize[] = []
+    if (prize) {
+      newList = prizes.map((p) => (p.id === prize.id ? newPrize : p))
+    } else {
+      newList = [...prizes, newPrize]
+    }
+
+    const total = newList.reduce((s, p) => s + p.probabilityWeight, 0)
+    if (total === 0) return
+
+    // normalize proportionally and round
+    const normalized = newList.map((p) => ({
+      ...p,
+      probabilityWeight: Math.max(1, Math.round((p.probabilityWeight / total) * 100)),
+    }))
+
+    // fix rounding drift
+    const sumNow = normalized.reduce((s, p) => s + p.probabilityWeight, 0)
+    const diff = 100 - sumNow
+    if (diff !== 0) {
+      normalized[0].probabilityWeight += diff
+    }
+
+    // commit
+    setPrizes(normalized)
+    toast({ title: "Normalized", description: "Prizes weights normalized to sum 100%" })
     onClose()
   }
 
@@ -105,6 +163,19 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
               required
             />
             <p className="text-sm text-muted-foreground">Higher weight = higher chance of winning</p>
+            {/* projected total */}
+            {(() => {
+              const newWeight = Number(probabilityWeight)
+              const existingSum = prizes.reduce((sum, p) => sum + p.probabilityWeight, 0)
+              const currentPrizeWeight = prize ? prize.probabilityWeight : 0
+              const projected = existingSum - currentPrizeWeight + newWeight
+              return (
+                <p className={`text-sm ${projected > 100 ? "text-red-500" : projected < 100 ? "text-yellow-500" : "text-green-600"}`}>
+                  Projected total: {projected}%
+                </p>
+              )
+            })()}
+            {error && <p className="text-sm text-red-500">{error}</p>}
           </div>
 
           <div className="space-y-2">
@@ -129,6 +200,9 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1 bg-transparent">
               Cancel
+            </Button>
+            <Button type="button" variant="secondary" onClick={handleSaveAndNormalize} className="flex-1">
+              Save & Normalize
             </Button>
             <Button type="submit" className="flex-1">
               {prize ? "Update" : "Create"}
