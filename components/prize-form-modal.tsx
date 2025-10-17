@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { Prize } from "@/lib/types"
+import { IconPicker } from "@/components/ui/icon-picker"
 
 interface PrizeFormModalProps {
   prize: Prize | null
@@ -36,6 +37,7 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
   const [description, setDescription] = useState("")
   const [probabilityWeight, setProbabilityWeight] = useState("10")
   const [color, setColor] = useState(COLORS[0])
+  const [icon, setIcon] = useState<string | undefined>("Gift")
   const prizes = usePrizeStore((s) => s.prizes)
   const setPrizes = usePrizeStore((s) => s.setPrizes)
   const [error, setError] = useState<string | null>(null)
@@ -47,11 +49,13 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
       setDescription(prize.description)
       setProbabilityWeight(prize.probabilityWeight.toString())
       setColor(prize.color)
+      setIcon(prize.icon || "Gift")
     } else {
       setName("")
       setDescription("")
       setProbabilityWeight("10")
       setColor(COLORS[0])
+      setIcon("Gift")
     }
   }, [prize, open])
 
@@ -73,6 +77,7 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
       description,
       probabilityWeight: newWeight,
       color,
+      icon,
     })
     onClose()
   }
@@ -87,6 +92,7 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
       description,
       probabilityWeight: newWeight,
       color,
+      icon,
     }
 
     // construct new list
@@ -195,6 +201,11 @@ export function PrizeFormModal({ prize, open, onClose, onSave }: PrizeFormModalP
                 />
               ))}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="icon">Icon</Label>
+            <IconPicker value={icon} onChange={setIcon} />
           </div>
 
           <div className="flex gap-2">

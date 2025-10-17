@@ -2,6 +2,7 @@
 
 import type { Prize } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { LucideIconByName } from "@/components/ui/icon"
 
 interface PrizeListProps {
   prizes: Prize[]
@@ -24,7 +25,10 @@ export function PrizeList({ prizes }: PrizeListProps) {
                 <div className="flex items-center gap-3">
                   <div className="h-8 w-8 rounded-full" style={{ backgroundColor: prize.color }} />
                   <div>
-                    <p className="font-medium">{prize.name}</p>
+                    <p className="flex items-center gap-2 font-medium">
+                      <LucideIconByName name={prize.icon || "Gift"} className="h-4 w-4 text-foreground/80" />
+                      {prize.name}
+                    </p>
                     <p className="text-sm text-muted-foreground">{prize.description}</p>
                   </div>
                 </div>

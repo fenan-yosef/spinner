@@ -82,7 +82,13 @@ export default function HomePage() {
 
           {/* Wheel */}
           <div className="relative">
-            <PrizeWheel ref={wheelRef} prizes={prizes} onSpinComplete={setSelectedPrize} isSpinning={isSpinning} />
+            <PrizeWheel
+              ref={wheelRef}
+              prizes={prizes}
+              onSpinComplete={setSelectedPrize}
+              isSpinning={isSpinning}
+              onRequestSpin={handleSpin}
+            />
           </div>
 
           {/* Spin button */}
