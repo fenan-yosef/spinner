@@ -175,3 +175,17 @@
   background: var(--wheel-gold);
   box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.5), 0 2px 8px rgba(0, 0, 0, 0.25);
 }
+
+/* Small screens: slightly smaller pointer and hub */
+@media (max-width: 640px) {
+  .wheel-pointer {
+    border-left-width: 10px;
+    border-right-width: 10px;
+    border-top-width: 18px;
+  }
+
+  .wheel-hub {
+    width: min(14%, 56px);
+    height: min(14%, 56px);
+  }
+}

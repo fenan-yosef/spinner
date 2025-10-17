@@ -115,10 +115,20 @@ export const PrizeWheel = React.forwardRef<PrizeWheelHandle, PrizeWheelProps>(fu
       const mod = await import("spin-wheel")
       if (!mounted) return
 
+      // Determine container size to scale assets appropriately on small screens
+      const containerEl = containerRef.current
+      const containerWidth = containerEl?.clientWidth ?? 500
+      const isSmall = containerWidth < 420
+      // Base size for the combined image (icon+text) we render per slice
+      // Keep within [160, 260] and proportional to container width
+      const imageBaseSize = Math.max(160, Math.min(260, Math.round(containerWidth * 0.5)))
+
       // build icons as data URLs and then composite icon+text into a single image per prize
-      const iconUrls = prizes.map((p) => iconToDataUrl(p.icon || "Gift", { size: 128, color: "#E7B84B", strokeWidth: 2 }))
+      const iconUrls = prizes.map((p) =>
+        iconToDataUrl(p.icon || "Gift", { size: 128, color: "#E7B84B", strokeWidth: 2 }),
+      )
       const combinedDataUrls = await Promise.all(
-        prizes.map((p, idx) => createPrizeImage(iconUrls[idx], p.name, 220)),
+        prizes.map((p, idx) => createPrizeImage(iconUrls[idx], p.name, imageBaseSize)),
       )
 
       // create HTMLImageElements from combined data urls
@@ -141,8 +151,8 @@ export const PrizeWheel = React.forwardRef<PrizeWheelHandle, PrizeWheelProps>(fu
         backgroundColor: p.color || (idx % 2 === 0 ? "#FFF9F2" : "#79B8E8"),
         weight: (p as any).probabilityWeight ?? 1,
         image: images[idx],
-        imageScale: 0.85, // scale the combined image to fit the slice
-        imageRadius: 0.62, // position combined image so icon is near outer edge and text sits below it
+        imageScale: isSmall ? 0.78 : 0.85, // slightly smaller on small screens for padding
+        imageRadius: isSmall ? 0.60 : 0.62, // tuck in a touch on small screens
       }))
 
       const Wheel = mod.Wheel || mod.default || mod
@@ -195,14 +205,16 @@ export const PrizeWheel = React.forwardRef<PrizeWheelHandle, PrizeWheelProps>(fu
   }))
 
   return (
-    <div className="relative flex items-center justify-center">
+    <div className="relative flex items-center justify-center px-4 sm:px-0">
       {/* Pointer at top (accessible) */}
       <div className="absolute top-0 z-20 -translate-y-1/2" role="img" aria-label="Wheel pointer">
         <div className="wheel-pointer" />
       </div>
 
-      {/* Wheel container */}
-      <div className="relative h-[400px] w-[400px] md:h-[500px] md:w-[500px]">
+      {/* Wheel container: responsive size with mobile padding */}
+      <div
+        className="relative w-[min(calc(100vw-2rem),360px)] h-[min(calc(100vw-2rem),360px)] sm:w-[min(calc(100vw-4rem),420px)] sm:h-[min(calc(100vw-4rem),420px)] md:w-[500px] md:h-[500px]"
+      >
         <div ref={containerRef} data-wheel-container className="absolute inset-0 rounded-full" />
 
         {/* Golden rim */}
